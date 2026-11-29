@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Анимации — Botrois</title>
+
+  <!-- Шрифты из After Effects (Playfair Display и Rubik) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,500;1,700&family=Rubik:wght@400&display=block" rel="stylesheet">
+
+  <!-- Библиотека Lottie Web -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+
+  <style>
+    /* =========================================================
+       СТИЛИ МОДАЛЬНОГО ОКНА #animation_modal (BOOTSTRAP COMPATIBLE)
+       ========================================================= */
+    #animation_modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1055;
+      display: none;
+      overflow: hidden;
+      outline: 0;
+      background-color: rgba(0, 0, 0, 0.65);
+    }
+
+    #animation_modal.show {
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #animation_modal .modal-dialog {
+      position: relative;
+      margin: 0 auto;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #animation_modal .modal-content {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      border: none;
+      outline: 0;
+      overflow: hidden;
+      background-color: #6E021A;
+    }
+
+    #animation_modal .modal-body {
+      position: relative;
+      padding: 0 !important;
+      margin: 0 !important;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Десктоп: модальное окно строго по размеру баннера 360x640 */
+    @media (min-width: 768px) {
+      #animation_modal .modal-dialog {
+        width: 360px !important;
+        max-width: 360px !important;
+        height: 640px !important;
+      }
+
+      #animation_modal .modal-content {
+        width: 360px !important;
+        height: 640px !important;
+        border-radius: 12px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    /* Мобильные устройства: полноэкранное модальное окно */
+    @media (max-width: 767.98px) {
+      #animation_modal {
+        background-color: #6E021A;
+      }
+
+      #animation_modal .modal-dialog {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100dvh !important;
+        height: 100vh !important;
+        margin: 0 !important;
+      }
+
+      #animation_modal .modal-content {
+        width: 100% !important;
+        height: 100% !important;
+        border-radius: 0 !important;
+      }
+    }
+
+    /* Кнопка закрытия поверх баннера */
+    #animation_modal .btn-close-banner {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 30;
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+      font-size: 20px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.2s ease;
+    }
+
+    #animation_modal .btn-close-banner:hover {
+      background: rgba(0, 0, 0, 0.6);
+    }
+
+    /* =========================================================
+       СТИЛИ ВНУТРЕННЕГО КОНТЕЙНЕРА БАННЕРА 360x640
+       ========================================================= */
+    #animation_modal * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #banner-wrapper {
+      position: relative;
+      width: 360px;
+      height: 640px;
+      overflow: hidden;
+      flex-shrink: 0;
+      transform-origin: center center;
+      background: -webkit-linear-gradient(0deg, #6e021a, #9D0027, #6e021a);
+      background: linear-gradient(0deg, #6e021a, #9D0027, #6e021a);
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+    }
+
+    /* Двойная буферизация слоев */
+    .lottie-layer {
+      position: absolute;
+      inset: 0;
+      width: 360px;
+      height: 640px;
+      overflow: visible !important;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .lottie-layer.is-active {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lottie-layer svg {
+      width: 360px !important;
+      height: 640px !important;
+      overflow: visible !important;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+    }
+
+    /* Слой нативного HTML-текста поверх SVG */
+    .html-text-overlay {
+      position: absolute;
+      inset: 0;
+      width: 360px;
+      height: 640px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .ae-html-text {
+      position: absolute;
+      left: 0;
+      width: 360px;
+      padding: 0 24px;
+      text-align: center;
+      pointer-events: none;
+      -webkit-font-smoothing: antialiased;
+      transform: translateZ(0);
+    }
+
+    /* Общая обертка заголовка и подзаголовка в 6-й композиции */
+    .card-text-group {
+      position: absolute;
+      left: 0;
+      width: 360px;
+      padding: 0 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    .card-text-group .card-text-item {
+      position: static;
+      width: 100%;
+      text-align: center;
+      pointer-events: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card-text-group .card-text-subtitle {
+      margin-top: 14px;
+    }
+
+    /* Индикатор загрузки */
+    #loader {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Интерактивные зоны из After Effects */
+    #drag-zone,
+    #drag-zone * {
+      cursor: grab;
+      touch-action: none !important;
+      pointer-events: all !important;
+    }
+
+    #drag-zone {
+      opacity: 1 !important;
+    }
+
+    #drag-zone path,
+    #drag-zone rect {
+      fill-opacity: 0.01 !important;
+      stroke-opacity: 0.01 !important;
+    }
+
+    #drag-zone:active {
+      cursor: grabbing;
+    }
+
+    #card-zone-1,
+    #card-zone-2,
+    #card-zone-3,
+    #card-zone-4,
+    #button-zone,
+    #card-zone-1 *,
+    #card-zone-2 *,
+    #card-zone-3 *,
+    #card-zone-4 *,
+    #button-zone * {
+      cursor: pointer;
+      pointer-events: all !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Модальное окно #animation_modal -->
+  <div class="modal fade show" id="animation_modal" tabindex="-1" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <button type="button" class="btn-close-banner" id="close-animation-modal" aria-label="Закрыть">&times;</button>
+        <div class="modal-body">
+          <div id="banner-wrapper">
+            <div id="loader"><div class="spinner"></div></div>
+            <div id="stage-a" class="lottie-layer"></div>
+            <div id="stage-b" class="lottie-layer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // КОНФИГУРАЦИЯ ДИНАМИЧЕСКИХ ПЕРЕМЕННЫХ ДЛЯ COMP 6
+    // =========================================================
+    const BANNER_CONFIG = {
+      textVariable1: 'Предсказание<br>на 2027:',
+      textVariable2: 'роскошный максимум<br>— это дружить в 2027 году<br>с тем же, с кем и в 2017.<br>И у вас такой друг есть.',
+      buttonUrl: 'https://www.google.com/'
+    };
+
+    const JSON_DIR = './json/';
+
+    const COMP_FILES = [
+      'comp_1.json',
+      'comp_2.json',
+      'comp_3.json',
+      'comp_4.json',
+      'comp_5_1.json',
+      'comp_5_2.json',
+      'comp_5_3.json',
+      'comp_5_4.json',
+      'comp_6.json'
+    ];
+
+    const modalEl = document.getElementById('animation_modal');
+    const closeBtn = document.getElementById('close-animation-modal');
+    const bannerWrapper = document.getElementById('banner-wrapper');
+    const stages = [
+      document.getElementById('stage-a'),
+      document.getElementById('stage-b')
+    ];
+    const loader = document.getElementById('loader');
+
+    const animCache = {};
+    let activeStageIdx = 0;
+    let activeAnim = null;
+    let currentStep = 0;
+    let currentScale = 1;
+
+    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    // =========================================================
+    // ОПТИМИЗАЦИЯ ПРОИЗВОДИТЕЛЬНОСТИ LOTTIE ДЛЯ МОБИЛЬНЫХ УСТРОЙСТВ
+    // =========================================================
+    if (isMobileDevice && window.lottie && typeof window.lottie.setQuality === 'function') {
+      // 'medium' снижает точность кривых Безье и размытия на мобильных, давая стабильные 60 FPS
+      window.lottie.setQuality('medium');
+    }
+
+    // =========================================================
+    // АДАПТИВНОЕ МАСШТАБИРОВАНИЕ CONTAIN ВНУТРИ МОДАЛЬНОГО ОКНА
+    // =========================================================
+    function updateBannerScale() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isMobile = vw < 768;
+
+      if (isMobile) {
+        currentScale = Math.min(vw / 360, vh / 640);
+      } else {
+        currentScale = 1;
+      }
+
+      bannerWrapper.style.transform = `translateZ(0) scale(${currentScale})`;
+      bannerWrapper.style.webkitTransform = `translateZ(0) scale(${currentScale})`;
+    }
+
+    updateBannerScale();
+    window.addEventListener('resize', updateBannerScale);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(updateBannerScale, 120);
+    });
+
+    function closeAnimationModal() {
+      if (window.bootstrap && window.bootstrap.Modal) {
+        const instance = window.bootstrap.Modal.getInstance(modalEl);
+        if (instance) {
+          instance.hide();
+          return;
+        }
+      }
+      if (window.jQuery && typeof window.jQuery(modalEl).modal === 'function') {
+        window.jQuery(modalEl).modal('hide');
+        return;
+      }
+      modalEl.classList.remove('show');
+      modalEl.style.display = 'none';
+      document.body.classList.remove('modal-open');
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeAnimationModal);
+    }
+
+    modalEl.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+    }, { passive: false });
+
+    // =========================================================
+    // 1. ПРЕДЗАГРУЗКА JSON И ШРИФТОВ В ПАМЯТЬ
+    // =========================================================
+    async function preloadAllAssets() {
+      const jsonPromises = COMP_FILES.map(async (fileName) => {
+        const url = JSON_DIR + encodeURI(fileName);
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`Ошибка загрузки ${url}: ${response.status}`);
+        }
+        animCache[fileName] = await response.json();
+      });
+
+      const fontsWithTimeout = Promise.race([
+        document.fonts ? document.fonts.ready : Promise.resolve(),
+        new Promise((resolve) => setTimeout(resolve, 1500))
+      ]);
+
+      await Promise.all([
+        ...jsonPromises,
+        fontsWithTimeout
+      ]);
+    }
+
+    // Агрессивная оптимизация SVG-фильтров (Drop Shadow) для iOS и Android
+    function optimizeSvgFilters(container) {
+      const filters = container.querySelectorAll('filter');
+      filters.forEach((filter) => {
+        filter.setAttribute('x', '-30%');
+        filter.setAttribute('y', '-30%');
+        filter.setAttribute('width', '160%');
+        filter.setAttribute('height', '160%');
+        if (isMobileDevice) {
+          filter.setAttribute('filterRes', '128');
+          filter.setAttribute('color-interpolation-filters', 'sRGB');
+          const blurs = filter.querySelectorAll('feGaussianBlur');
+          blurs.forEach((blur) => {
+            const std = parseFloat(blur.getAttribute('stdDeviation') || '0');
+            if (std > 4) {
+              blur.setAttribute('stdDeviation', String(Math.min(std * 0.5, 4)));
+            }
+          });
+        }
+      });
+    }
+
+    // =========================================================
+    // 2. ИЗВЛЕЧЕНИЕ ТЕКСТОВЫХ СЛОЕВ В НАТИВНЫЙ HTML
+    // =========================================================
+    function extractTextLayersToHtml(animData, overrides = {}) {
+      const textItems = [];
+      if (!animData || !Array.isArray(animData.layers)) return textItems;
+
+      const fps = animData.fr || 30;
+
+      for (let i = animData.layers.length - 1; i >= 0; i--) {
+        const layer = animData.layers[i];
+        if (layer.ty !== 5 || layer.hd) continue;
+
+        const textDoc = layer.t?.d?.k?.[0]?.s;
+        if (!textDoc) continue;
+
+        const rawText = Object.prototype.hasOwnProperty.call(overrides, layer.nm)
+          ? overrides[layer.nm]
+          : (textDoc.t || '');
+
+        const htmlContent = String(rawText)
+          .replace(/\r\n|\r|\n/g, '<br>');
+
+        const fontSize = textDoc.s || 16;
+        const lineHeight = textDoc.lh || Math.round(fontSize * 1.2);
+        const fontName = String(textDoc.f || '');
+        const isRubik = fontName.toLowerCase().includes('rubik');
+        const isItalic = fontName.toLowerCase().includes('italic');
+        const fontWeight = fontName.toLowerCase().includes('bold')
+          ? 700
+          : (fontName.toLowerCase().includes('medium') ? 500 : 400);
+
+        const fc = textDoc.fc || [1, 1, 1];
+        const color = `rgb(${Math.round(fc[0] * 255)}, ${Math.round(fc[1] * 255)}, ${Math.round(fc[2] * 255)})`;
+
+        const pos = Array.isArray(layer.ks?.p?.k)
+          ? layer.ks.p.k
+          : (layer.ks?.p?.k?.[0]?.s || [180, 320]);
+        const anchor = Array.isArray(layer.ks?.a?.k)
+          ? layer.ks.a.k
+          : [0, 0];
+
+        const topPx = Math.round((pos[1] - anchor[1]) - fontSize * 0.85);
+
+        const opacityProp = layer.ks?.o;
+        let initialOpacity = 1;
+        let fadeConfig = null;
+
+        if (opacityProp) {
+          if (opacityProp.a === 0 && typeof opacityProp.k === 'number') {
+            initialOpacity = opacityProp.k / 100;
+          } else if (opacityProp.a === 1 && Array.isArray(opacityProp.k) && opacityProp.k.length >= 2) {
+            const k0 = opacityProp.k[0];
+            const k1 = opacityProp.k[1];
+            const startVal = (k0.s?.[0] ?? 0) / 100;
+            const endVal = (k1.s?.[0] ?? 100) / 100;
+            const delayMs = Math.round(((k0.t || 0) / fps) * 1000);
+            const durationMs = Math.max(Math.round((((k1.t || 15) - (k0.t || 0)) / fps) * 1000), 100);
+
+            initialOpacity = startVal;
+            fadeConfig = { startVal, endVal, delayMs, durationMs, startFrame: k0.t || 0, endFrame: k1.t || 15 };
+          }
+        }
+
+        const inPointMs = Math.round(((layer.ip || 0) / fps) * 1000);
+        if (inPointMs > 0 && !fadeConfig) {
+          initialOpacity = 0;
+          fadeConfig = { startVal: 0, endVal: 1, delayMs: inPointMs, durationMs: 250, startFrame: layer.ip || 0, endFrame: (layer.ip || 0) + 8 };
+        }
+
+        textItems.push({
+          name: layer.nm,
+          html: htmlContent,
+          top: topPx,
+          fontFamily: isRubik ? "'Rubik', sans-serif" : "'Playfair Display', serif",
+          fontSize,
+          lineHeight,
+          fontStyle: isItalic ? 'italic' : 'normal',
+          fontWeight,
+          color,
+          initialOpacity,
+          fadeConfig
+        });
+
+        layer.hd = true;
+      }
+
+      return textItems;
+    }
+
+    function applyTextStyles(el, item) {
+      el.innerHTML = item.html;
+      el.style.fontFamily = item.fontFamily;
+      el.style.fontSize = `${item.fontSize}px`;
+      el.style.lineHeight = `${item.lineHeight}px`;
+      el.style.fontStyle = item.fontStyle;
+      el.style.fontWeight = item.fontWeight;
+      el.style.color = item.color;
+      el.style.opacity = String(item.initialOpacity);
+    }
+
+    function renderHtmlTextOverlay(container, textItems, groupCardTexts = false) {
+      const overlay = document.createElement('div');
+      overlay.className = 'html-text-overlay';
+      const elementsMap = {};
+
+      if (groupCardTexts) {
+        const titleItem = textItems.find((t) => t.name === '#text-variable-1');
+        const subtitleItem = textItems.find((t) => t.name === '#text-variable-2');
+
+        if (titleItem || subtitleItem) {
+          const groupDiv = document.createElement('div');
+          groupDiv.className = 'card-text-group';
+          groupDiv.style.top = `${titleItem ? titleItem.top : subtitleItem.top}px`;
+
+          if (titleItem) {
+            const titleEl = document.createElement('div');
+            titleEl.className = 'card-text-item card-text-title';
+            applyTextStyles(titleEl, titleItem);
+            groupDiv.appendChild(titleEl);
+            elementsMap[titleItem.name] = { el: titleEl, item: titleItem };
+          }
+
+          if (subtitleItem) {
+            const subEl = document.createElement('div');
+            subEl.className = 'card-text-item card-text-subtitle';
+            applyTextStyles(subEl, subtitleItem);
+            groupDiv.appendChild(subEl);
+            elementsMap[subtitleItem.name] = { el: subEl, item: subtitleItem };
+          }
+
+          overlay.appendChild(groupDiv);
+        }
+
+        textItems.forEach((item) => {
+          if (item.name === '#text-variable-1' || item.name === '#text-variable-2') return;
+          const el = document.createElement('div');
+          el.className = 'ae-html-text';
+          applyTextStyles(el, item);
+          el.style.top = `${item.top}px`;
+          overlay.appendChild(el);
+          elementsMap[item.name] = { el, item };
+        });
+      } else {
+        textItems.forEach((item) => {
+          const el = document.createElement('div');
+          el.className = 'ae-html-text';
+          applyTextStyles(el, item);
+          el.style.top = `${item.top}px`;
+          overlay.appendChild(el);
+          elementsMap[item.name] = { el, item };
+        });
+      }
+
+      container.appendChild(overlay);
+      return elementsMap;
+    }
+
+    function triggerHtmlTextAnimations(elementsMap) {
+      Object.values(elementsMap).forEach(({ el, item }) => {
+        if (!item.fadeConfig) return;
+        const { endVal, delayMs, durationMs } = item.fadeConfig;
+        setTimeout(() => {
+          el.style.transition = `opacity ${durationMs}ms ease`;
+          el.style.opacity = String(endVal);
+        }, delayMs);
+      });
+    }
+
+    // =========================================================
+    // 3. ДВОЙНАЯ БУФЕРИЗАЦИЯ СЦЕН БЕЗ ПЕРЕЗАПУСКОВ
+    // =========================================================
+    function playComposition(fileName, options = {}) {
+      const {
+        step = 0,
+        autoplay = true,
+        textOverrides = {},
+        groupCardTexts = false,
+        stopOnLastFrame = false,
+        onComplete = null,
+        onDOMLoaded = null
+      } = options;
+
+      if (step <= currentStep) return;
+      currentStep = step;
+
+      const nextStageIdx = activeAnim ? (1 - activeStageIdx) : 0;
+      const nextContainer = stages[nextStageIdx];
+      const prevContainer = stages[activeStageIdx];
+      const prevAnim = activeAnim;
+
+      nextContainer.innerHTML = '';
+
+      const clonedData = JSON.parse(JSON.stringify(animCache[fileName]));
+      clonedData.loop = false;
+
+      const extractedTexts = extractTextLayersToHtml(clonedData, textOverrides);
+
+      const nextAnim = lottie.loadAnimation({
+        container: nextContainer,
+        renderer: 'svg',
+        loop: false,
+        autoplay: false,
+        animationData: clonedData,
+        rendererSettings: {
+          progressiveLoad: false,
+          hideOnTransparent: true
+        }
+      });
+
+      let isCompleted = false;
+
+      if (stopOnLastFrame) {
+        nextAnim.addEventListener('enterFrame', () => {
+          if (!isCompleted && nextAnim.currentFrame >= nextAnim.totalFrames - 1.05) {
+            isCompleted = true;
+            nextAnim.pause();
+            if (onComplete) onComplete(nextAnim);
+          }
+        });
+      } else {
+        nextAnim.addEventListener('complete', () => {
+          if (isCompleted) return;
+          isCompleted = true;
+          nextAnim.goToAndStop(nextAnim.totalFrames - 1, true);
+          if (onComplete) onComplete(nextAnim);
+        });
+      }
+
+      nextAnim.addEventListener('DOMLoaded', () => {
+        optimizeSvgFilters(nextContainer);
+        const htmlTextsMap = renderHtmlTextOverlay(nextContainer, extractedTexts, groupCardTexts);
+        nextAnim.goToAndStop(0, true);
+
+        requestAnimationFrame(() => {
+          nextContainer.classList.add('is-active');
+
+          if (prevAnim && prevContainer !== nextContainer) {
+            prevContainer.classList.remove('is-active');
+            setTimeout(() => {
+              prevAnim.destroy();
+              prevContainer.innerHTML = '';
+            }, 60);
+          }
+
+          activeStageIdx = nextStageIdx;
+          activeAnim = nextAnim;
+
+          if (onDOMLoaded) {
+            onDOMLoaded(nextAnim, nextContainer, htmlTextsMap);
+          }
+
+          if (autoplay) {
+            nextAnim.play();
+            triggerHtmlTextAnimations(htmlTextsMap);
+          }
+        });
+      });
+    }
+
+    // =========================================================
+    // 4. ЛОГИКА СЦЕНАРИЯ И ПЕРЕХОДОВ
+    // =========================================================
+
+    function startComp1() {
+      playComposition('comp_1.json', {
+        step: 1,
+        autoplay: true,
+        onComplete: () => startComp2()
+      });
+    }
+
+    function startComp2() {
+      playComposition('comp_2.json', {
+        step: 2,
+        autoplay: false,
+        onDOMLoaded: (anim, container, htmlTextsMap) => {
+          const dragZone = container.querySelector('#drag-zone');
+          const svgEl = container.querySelector('svg');
+          if (!dragZone) return;
+
+          const maxDragDistance = 88;
+          const totalFrames = anim.totalFrames;
+
+          let isDragging = false;
+          let startY = 0;
+          let progress = 0;
+          let pendingProgress = null;
+          let dragRaf = null;
+          let snapRaf = null;
+          let completed = false;
+
+          const renderProgress = (p) => {
+            progress = Math.min(Math.max(p, 0), 1);
+            const targetFrame = progress * (totalFrames - 1);
+            anim.goToAndStop(targetFrame, true);
+
+            Object.values(htmlTextsMap).forEach(({ el, item }) => {
+              if (item.fadeConfig) {
+                const { startFrame, endFrame, startVal, endVal } = item.fadeConfig;
+                const t = Math.min(Math.max((targetFrame - startFrame) / Math.max(endFrame - startFrame, 1), 0), 1);
+                el.style.opacity = String(startVal + (endVal - startVal) * t);
+              }
+            });
+          };
+
+          const springBack = () => {
+            if (isDragging || completed) return;
+            progress -= 0.06;
+            if (progress <= 0) {
+              renderProgress(0);
+              cancelAnimationFrame(snapRaf);
+            } else {
+              renderProgress(progress);
+              snapRaf = requestAnimationFrame(springBack);
+            }
+          };
+
+          const handleStart = (clientY) => {
+            if (completed) return;
+            cancelAnimationFrame(snapRaf);
+            isDragging = true;
+            if (svgEl) svgEl.setAttribute('shape-rendering', 'optimizeSpeed');
+            startY = clientY - (progress * maxDragDistance * currentScale);
+          };
+
+          const handleMove = (clientY) => {
+            if (!isDragging || completed) return;
+            const deltaY = (clientY - startY) / currentScale;
+            pendingProgress = deltaY / maxDragDistance;
+
+            if (!dragRaf) {
+              dragRaf = requestAnimationFrame(() => {
+                dragRaf = null;
+                if (pendingProgress === null || completed) return;
+                renderProgress(pendingProgress);
+
+                if (progress >= 0.98) {
+                  completed = true;
+                  isDragging = false;
+                  if (svgEl) svgEl.removeAttribute('shape-rendering');
+                  cleanupListeners();
+                  renderProgress(1);
+                  startComp3();
+                }
+              });
+            }
+          };
+
+          const handleEnd = () => {
+            if (!isDragging) return;
+            isDragging = false;
+            if (svgEl) svgEl.removeAttribute('shape-rendering');
+            if (!completed && progress < 0.98) {
+              snapRaf = requestAnimationFrame(springBack);
+            }
+          };
+
+          const onTouchStart = (e) => {
+            if (e.touches.length > 0) {
+              e.preventDefault();
+              handleStart(e.touches[0].clientY);
+            }
+          };
+          const onTouchMove = (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            if (e.touches.length > 0) {
+              handleMove(e.touches[0].clientY);
+            }
+          };
+          const onTouchEnd = () => handleEnd();
+
+          const onMouseDown = (e) => {
+            e.preventDefault();
+            handleStart(e.clientY);
+          };
+          const onMouseMove = (e) => {
+            if (!isDragging) return;
+            handleMove(e.clientY);
+          };
+          const onMouseUp = () => handleEnd();
+
+          const cleanupListeners = () => {
+            window.removeEventListener('touchmove', onTouchMove);
+            window.removeEventListener('touchend', onTouchEnd);
+            window.removeEventListener('touchcancel', onTouchEnd);
+            window.removeEventListener('mousemove', onMouseMove);
+            window.removeEventListener('mouseup', onMouseUp);
+          };
+
+          dragZone.addEventListener('touchstart', onTouchStart, { passive: false });
+          window.addEventListener('touchmove', onTouchMove, { passive: false });
+          window.addEventListener('touchend', onTouchEnd);
+          window.addEventListener('touchcancel', onTouchEnd);
+
+          dragZone.addEventListener('mousedown', onMouseDown);
+          window.addEventListener('mousemove', onMouseMove);
+          window.addEventListener('mouseup', onMouseUp);
+        }
+      });
+    }
+
+    function startComp3() {
+      playComposition('comp_3.json', {
+        step: 3,
+        autoplay: true,
+        onComplete: () => startComp4()
+      });
+    }
+
+    function startComp4() {
+      playComposition('comp_4.json', {
+        step: 4,
+        autoplay: true,
+        onDOMLoaded: (anim, container) => {
+          const cards = [
+            { id: 'card-zone-1', comp: 'comp_5_1.json' },
+            { id: 'card-zone-2', comp: 'comp_5_2.json' },
+            { id: 'card-zone-3', comp: 'comp_5_3.json' },
+            { id: 'card-zone-4', comp: 'comp_5_4.json' }
+          ];
+
+          cards.forEach(({ id, comp }) => {
+            const el = container.querySelector(`#${id}`);
+            if (el) {
+              el.addEventListener('click', () => startComp5(comp), { once: true });
+            }
+          });
+        }
+      });
+    }
+
+    function startComp5(compFileName) {
+      playComposition(compFileName, {
+        step: 5,
+        autoplay: true,
+        onComplete: () => startComp6()
+      });
+    }
+
+    function startComp6() {
+      playComposition('comp_6.json', {
+        step: 6,
+        autoplay: true,
+        groupCardTexts: true,
+        stopOnLastFrame: true,
+        textOverrides: {
+          '#text-variable-1': BANNER_CONFIG.textVariable1,
+          '#text-variable-2': BANNER_CONFIG.textVariable2
+        },
+        onDOMLoaded: (anim, container) => {
+          const buttonZone = container.querySelector('#button-zone');
+          if (buttonZone) {
+            buttonZone.addEventListener('click', () => {
+              window.open(BANNER_CONFIG.buttonUrl, '_blank');
+            });
+          }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (window.__BANNER_STARTED__) return;
+      window.__BANNER_STARTED__ = true;
+
+      try {
+        await preloadAllAssets();
+        updateBannerScale();
+        loader.style.opacity = '0';
+        setTimeout(() => loader.remove(), 250);
+        startComp1();
+      } catch (err) {
+        console.error('Ошибка инициализации баннера:', err);
+      }
+    });
+  </script>
+</body>
+</html>
